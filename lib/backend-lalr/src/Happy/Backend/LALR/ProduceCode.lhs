@@ -68,6 +68,9 @@ Produce the complete output file.
 >       . str comment
 >               -- comment goes *after* the module header, so that we
 >               -- don't screw up any OPTIONS pragmas in the header.
+>       . (if debugReductionTrace
+>             then str "import qualified Debug.Trace as Happy_Debug_Trace\n"
+>             else id)
 >       . produceAbsSynDecl . nl
 >       . produceTokToStringList
 >       . produceActionTable
@@ -86,6 +89,7 @@ Produce the complete output file.
 >  where
 >    n_starts = length starts'
 >    token = brack token_type'
+>    debugReductionTrace = False
 >
 >    nowarn_opts = str "{-# OPTIONS_GHC -w #-}" . nl
 >       -- XXX Happy-generated code is full of warnings.  Some are easy to
@@ -305,11 +309,20 @@ happyMonadReduce to get polymorphic recursion.  Sigh.
 >                                      . happyAbsSyn . str " -> "
 >                                      . pty . str " " . happyAbsSyn . str "\n"
 >                       in tysig . mkReduceFun i . str " = "
+>                       . (if debugReductionTrace
+>                             then str "Happy_Debug_Trace.trace "
+>                                . shows (traceMessage i tokss)
+>                                . str " $ "
+>                             else id)
 >                       . str s . strspace . lt' . strspace . showInt adjusted_nt
 >                       . strspace . reductionFun . nl
 >                       . reductionFun . strspace
 >
 >               reductionFun = str "happyReduction_" . shows i
+
+>               traceMessage rule toks =
+>                   "reduce rule " ++ show rule ++ ": " ++
+>                   unwords [ token_names' ! tok | (tok, _) <- toks ]
 >
 >               tokPatterns
 >                | coerce = reverse (map mkDummyVar [1 .. length toks])
