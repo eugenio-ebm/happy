@@ -69,7 +69,8 @@ Produce the complete output file.
 >               -- comment goes *after* the module header, so that we
 >               -- don't screw up any OPTIONS pragmas in the header.
 >       . (if debugReductionTrace
->             then str "import qualified Debug.Trace as Happy_Debug_Trace\n"
+>             then str "#define HAPPY_REDUCTION_TRACE\n"
+>               . str "import qualified Debug.Trace as Happy_Debug_Trace\n"
 >             else id)
 >       . produceAbsSynDecl . nl
 >       . produceTokToStringList
@@ -90,6 +91,17 @@ Produce the complete output file.
 >    n_starts = length starts'
 >    token = brack token_type'
 >    debugReductionTrace = False
+>    traceMessage rule nt toks =
+>      "reduce rule " ++ show rule ++ ": " ++
+>      token_names' ! nt ++ " -> " ++
+>      unwords [ "[" ++ token_names' ! tok ++ ", " ++
+>                showIndentRel rel ++ "]" | (tok, rel) <- toks ]
+>    showIndentRel rel = case words (show rel) of
+>      ["Eq"] -> "="
+>      ["Geq"] -> ">="
+>      ["Gt", n] -> replicate (read n) '>'
+>      ["Any"] -> "*"
+>      other -> unwords other
 >
 >    nowarn_opts = str "{-# OPTIONS_GHC -w #-}" . nl
 >       -- XXX Happy-generated code is full of warnings.  Some are easy to
@@ -309,20 +321,12 @@ happyMonadReduce to get polymorphic recursion.  Sigh.
 >                                      . happyAbsSyn . str " -> "
 >                                      . pty . str " " . happyAbsSyn . str "\n"
 >                       in tysig . mkReduceFun i . str " = "
->                       . (if debugReductionTrace
->                             then str "Happy_Debug_Trace.trace "
->                                . shows (traceMessage i tokss)
->                                . str " $ "
->                             else id)
 >                       . str s . strspace . lt' . strspace . showInt adjusted_nt
 >                       . strspace . reductionFun . nl
 >                       . reductionFun . strspace
 >
 >               reductionFun = str "happyReduction_" . shows i
 
->               traceMessage rule toks =
->                   "reduce rule " ++ show rule ++ ": " ++
->                   unwords [ token_names' ! tok | (tok, _) <- toks ]
 >
 >               tokPatterns
 >                | coerce = reverse (map mkDummyVar [1 .. length toks])
@@ -541,6 +545,10 @@ action array indexed by (terminal * last_state) + state
 >               . str ") [\n"
 >       . interleave' ",\n" (map reduceArrElem [n_starts..n_rules])
 >       . str "\n" . indent . str "]\n\n"
+>       . str "happyReductionStrings = "
+>       . shows [ traceMessage i nt toks
+>               | (i, Production nt toks _ _) <- zip [0..] prods ]
+>       . str "\n\n"
 >
 >    produceRuleArray -- rule number to (non-terminal number, rule length)
 >       = str "happyRuleArr :: HappyAddr\n"
