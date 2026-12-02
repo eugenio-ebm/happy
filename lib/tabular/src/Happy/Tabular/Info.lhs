@@ -144,14 +144,8 @@ Produce a file of parser information, useful for debugging the parser.
 >       . str "\n\t\t"
 >       . interleave "\n\t\t" (map showLookahead (Map.toAscList las))
 >       where
->       showLookahead (a, (LookaheadRel p c))
->           = str "("
->           . showIndentRel p
->           . str ", "
->           . showIndentRel c
->           . str ", "
->           . showName a
->           . str ")"
+>       showLookahead (a, rel)
+>           = showLookaheadName a rel
 
 >   showItem (Lr0 rule dot)
 >       = ljuststr 50 (
@@ -169,19 +163,27 @@ Produce a file of parser information, useful for debugging the parser.
 >   showAction (_, LR'Fail)
 >       = id
 >   showAction (t, act)
+>       = foldr (.) id (map (showActionEntry t) (actionCandidates act))
+>
+>   showActionEntry t act
 >       = str "\t"
->       . showJName 15 t
+>       . showActionName t (actionLookaheadRelation act)
 >       . showAction' act
 >       . str "\n"
+>
+>   actionCandidates (LR'Multiple as a)
+>       = nub (concatMap actionCandidates (a : as))
+>   actionCandidates act
+>       = [act]
 
 >   showAction' LR'MustFail
 >       = str "fail"
->   showAction' (LR'Shift n _)
+>   showAction' (LR'Shift n _ _)
 >       = str "shift, and enter state "
 >       . shows n
 >   showAction' LR'Accept
 >       = str "accept"
->   showAction' (LR'Reduce n _)
+>   showAction' (LR'Reduce n _ _)
 >       = str "reduce using rule "
 >       . shows n
 >   showAction' (LR'Multiple as a)
@@ -191,6 +193,23 @@ Produce a file of parser information, useful for debugging the parser.
 >               (map (\a' -> str "\t\t\t(" . showAction' a' . str ")")
 >                (nub (filter (/= a) as)))
 >   showAction' LR'Fail = error "showAction' LR'Fail: Unhandled case"
+
+>   actionLookaheadRelation (LR'Shift _ _ rel) = Just rel
+>   actionLookaheadRelation (LR'Reduce _ _ rel) = Just rel
+>   actionLookaheadRelation _ = Nothing
+
+>   showActionName t Nothing = showJName 15 t
+>   showActionName t (Just rel)
+>       = str . ljustify 15 $ showLookaheadName t rel ""
+
+>   showLookaheadName t (LookaheadRel parent child)
+>       = str "["
+>       . showName t
+>       . str ", "
+>       . showIndentRel parent
+>       . str ", "
+>       . showIndentRel child
+>       . str "]"
 
 >   showGoto (_, NoGoto)
 >       = id
