@@ -398,8 +398,8 @@ The token conversion function.
 >         doAction = str "happyDoAction i tk action"
 >         doToken (i,tok) = str (removeDollarDollar tok) . str " -> " . showInt (tokIndex i)
 
-Use a variable rather than '_' to replace '$$', so we can use it on
-the left hand side of '@'.
+Use a variable rather than \_ to replace \$\$, so we can use it on
+the left-hand side of \@.
 
 >         removeDollarDollar tok = case tok of
 >              TokenFixed t -> t
@@ -833,7 +833,7 @@ have a special code path for `OldExpected`.
 >       | otherwise = str "happySeq = happyDontSeq\n\n"
 
 -----------------------------------------------------------------------------
-Replace all the $n variables with happy_vars, and return a list of all the
+Replace all the \$n variables with happy_vars, and return a list of all the
 vars used in this piece of code.
 
 > actionVal :: LRAction -> Int
@@ -932,7 +932,7 @@ See notes under "Action Tables" above for some subtleties in this function.
 
 SG: If you want to know more about similar compression schemes, consult
       Storing a Sparse Table (https://dl.acm.org/doi/10.1145/359168.359175)
-One can think of the mapping @\(state,token) -> (offs ! state)+token@ as a hash
+One can think of the mapping @\ (state,token) -> (offs ! state)+token@ as a hash
 and @check@ as the way to detect "collisions" (i.e., default entries).
 
 > mkTables
