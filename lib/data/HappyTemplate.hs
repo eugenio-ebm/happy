@@ -42,6 +42,8 @@ happyTrace string expr = Happy_System_IO_Unsafe.unsafePerformIO Happy_Prelude.$ 
 #  define DEBUG_TRACE(s)    {- nothing -}
 #endif
 
+#define SHIFT_TRACE(s,e)  (let message = (s) in message `seq` (happyShiftTrace message e))
+
 infixr 9 `HappyStk`
 data HappyStk a = HappyStk a (HappyStk a)
 
@@ -155,8 +157,8 @@ happyShift new_state ERROR_TOK tk st sts stk@(x `HappyStk` _) =
      happyDoAction i tk new_state (HappyCons st sts) stk
 
 happyShift new_state i tk st sts stk =
-     DEBUG_TRACE("shift rule " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# i) Happy_Prelude.++ ": " Happy_Prelude.++ Happy_Prelude.show tk Happy_Prelude.++ ", indentation: " Happy_Prelude.++ Happy_Prelude.show (happyIndentOf tk) Happy_Prelude.++ "\n")
-     happyNewToken new_state (HappyCons st sts) (MK_TOKEN(tk) `HappyStk` stk)
+     SHIFT_TRACE("shift rule " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# i) Happy_Prelude.++ ": " Happy_Prelude.++ Happy_Prelude.show tk Happy_Prelude.++ ", indentation: " Happy_Prelude.++ Happy_Prelude.show (happyIndentOf tk),
+       happyNewToken new_state (HappyCons st sts) (MK_TOKEN(tk) `HappyStk` stk))
 
 -- happyReduce is specialised for the common cases.
 

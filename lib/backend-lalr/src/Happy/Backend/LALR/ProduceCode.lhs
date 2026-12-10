@@ -73,6 +73,9 @@ Produce the complete output file.
 >             then str "#define HAPPY_REDUCTION_TRACE\n"
 >               . str "import qualified Debug.Trace as Happy_Debug_Trace\n"
 >             else id)
+>       . (if debugShiftTrace
+>             then str "#define HAPPY_SHIFT_TRACE\n"
+>             else id)
 >       . produceAbsSynDecl . nl
 >       . produceTokToStringList
 >       . produceActionTable
@@ -95,6 +98,7 @@ Produce the complete output file.
 >    token_extract = maybe "id" (\(_,f,_) -> f) indent'
 >    indent_extract = maybe "const 0" (\(_,_,f) -> f) indent'
 >    debugReductionTrace = True
+>    debugShiftTrace = True
 >    traceMessage rule nt toks =
 >      "reduce rule " ++ show rule ++ ": " ++
 >      token_names' ! nt ++ " -> " ++
@@ -378,6 +382,9 @@ The token conversion function.
 >       . interleave (";\n" ++ indentStr) (map doToken token_rep)
 >       . str "_ -> -1#;\n" . indent . str "}\n" -- token number -1# (INVALID_TOK) signals an invalid token
 >       . str "{-# NOINLINE happyTerminalToTok #-}\n"
+>       . (if debugShiftTrace
+>             then str "happyShiftTrace message expr = Happy_Debug_Trace.trace message expr\n"
+>             else str "happyShiftTrace _ expr = expr\n")
 >       . str "happyIndentOf tk = (" . str indent_extract . str " tk)\n"
 >       . str "\n" .
 >       (case lexer' of {
