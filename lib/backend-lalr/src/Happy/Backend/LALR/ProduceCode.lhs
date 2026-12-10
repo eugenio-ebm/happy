@@ -68,6 +68,10 @@ Produce the complete output file.
 >       . str comment
 >               -- comment goes *after* the module header, so that we
 >               -- don't screw up any OPTIONS pragmas in the header.
+>       . (if debugReductionTrace
+>             then str "#define HAPPY_REDUCTION_TRACE\n"
+>               . str "import qualified Debug.Trace as Happy_Debug_Trace\n"
+>             else id)
 >       . produceAbsSynDecl . nl
 >       . produceTokToStringList
 >       . produceActionTable
@@ -86,6 +90,18 @@ Produce the complete output file.
 >  where
 >    n_starts = length starts'
 >    token = brack token_type'
+>    debugReductionTrace = False
+>    traceMessage rule nt toks =
+>      "reduce rule " ++ show rule ++ ": " ++
+>      token_names' ! nt ++ " -> " ++
+>      unwords [ "[" ++ token_names' ! tok ++ ", " ++
+>                showIndentRel rel ++ "]" | (tok, rel) <- toks ]
+>    showIndentRel rel = case words (show rel) of
+>      ["Eq"] -> "="
+>      ["Geq"] -> ">="
+>      ["Gt", n] -> replicate (read n) '>'
+>      ["Any"] -> "*"
+>      other -> unwords other
 >
 >    nowarn_opts = str "{-# OPTIONS_GHC -w #-}" . nl
 >       -- XXX Happy-generated code is full of warnings.  Some are easy to
@@ -310,6 +326,7 @@ happyMonadReduce to get polymorphic recursion.  Sigh.
 >                       . reductionFun . strspace
 >
 >               reductionFun = str "happyReduction_" . shows i
+
 >
 >               tokPatterns
 >                | coerce = reverse (map mkDummyVar [1 .. length toks])
@@ -398,8 +415,8 @@ The token conversion function.
 >         doAction = str "happyDoAction i tk action"
 >         doToken (i,tok) = str (removeDollarDollar tok) . str " -> " . showInt (tokIndex i)
 
-Use a variable rather than '_' to replace '$$', so we can use it on
-the left hand side of '@'.
+Use a variable rather than \_ to replace \$\$, so we can use it on
+the left-hand side of \@.
 
 >         removeDollarDollar tok = case tok of
 >              TokenFixed t -> t
@@ -528,6 +545,10 @@ action array indexed by (terminal * last_state) + state
 >               . str ") [\n"
 >       . interleave' ",\n" (map reduceArrElem [n_starts..n_rules])
 >       . str "\n" . indent . str "]\n\n"
+>       . str "happyReductionStrings = "
+>       . shows [ traceMessage i nt toks
+>               | (i, Production nt toks _ _) <- zip [0..] prods ]
+>       . str "\n\n"
 >
 >    produceRuleArray -- rule number to (non-terminal number, rule length)
 >       = str "happyRuleArr :: HappyAddr\n"
@@ -833,7 +854,7 @@ have a special code path for `OldExpected`.
 >       | otherwise = str "happySeq = happyDontSeq\n\n"
 
 -----------------------------------------------------------------------------
-Replace all the $n variables with happy_vars, and return a list of all the
+Replace all the \$n variables with happy_vars, and return a list of all the
 vars used in this piece of code.
 
 > actionVal :: LRAction -> Int
@@ -932,7 +953,7 @@ See notes under "Action Tables" above for some subtleties in this function.
 
 SG: If you want to know more about similar compression schemes, consult
       Storing a Sparse Table (https://dl.acm.org/doi/10.1145/359168.359175)
-One can think of the mapping @\(state,token) -> (offs ! state)+token@ as a hash
+One can think of the mapping @\ (state,token) -> (offs ! state)+token@ as a hash
 and @check@ as the way to detect "collisions" (i.e., default entries).
 
 > mkTables
