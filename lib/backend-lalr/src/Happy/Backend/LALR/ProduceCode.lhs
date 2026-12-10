@@ -11,10 +11,12 @@ The code generator.
 > import Happy.Grammar
 > import Happy.Grammar.ExpressionWithHole ( substExpressionWithHole )
 > import Happy.Tabular.LALR
+> import Happy.Indentation ( IndentRel, LookaheadRel )
 
 > import Data.Maybe                ( isNothing, fromMaybe )
 > import Data.Char                 ( ord, chr )
-> import Data.List                 ( sortBy, nub )
+> import Data.List                 ( sortBy, nub, intercalate )
+> import qualified Data.Map as Map
 
 > import Control.Monad.ST          ( ST, runST )
 > import Data.Word
@@ -33,6 +35,7 @@ Produce the complete output file.
 >               -> Directives                   -- directives supplied in the .y-file
 >               -> ActionTable                  -- action table
 >               -> GotoTable                    -- goto table
+>               -> Array Int [(Lr0Item, Map.Map Name LookaheadRel)] -- LR(1) items by state
 >               -> [String]                     -- language extensions
 >               -> Maybe String                 -- module header
 >               -> Maybe String                 -- module trailer
@@ -62,7 +65,7 @@ Produce the complete output file.
 >               , error_handler = error_handler'
 >               , error_expected = error_expected'
 >               })
->               action goto lang_exts module_header module_trailer
+>               action goto state_items lang_exts module_header module_trailer
 >               coerce strict
 >     = ( top_opts
 >       . maybestr module_header . nl
@@ -71,7 +74,9 @@ Produce the complete output file.
 >               -- don't screw up any OPTIONS pragmas in the header.
 >       . (if debugReductionTrace
 >             then str "#define HAPPY_REDUCTION_TRACE\n"
->               . str "import qualified Debug.Trace as Happy_Debug_Trace\n"
+>             else id)
+>       . (if debugReductionTrace || debugShiftTrace || debugStateTrace
+>             then str "import qualified Debug.Trace as Happy_Debug_Trace\n"
 >             else id)
 >       . (if debugShiftTrace
 >             then str "#define HAPPY_SHIFT_TRACE\n"
@@ -97,8 +102,15 @@ Produce the complete output file.
 >    input_type = maybe token_type' (\(t,_,_) -> t) indent'
 >    token_extract = maybe "id" (\(_,f,_) -> f) indent'
 >    indent_extract = maybe "const 0" (\(_,_,f) -> f) indent'
->    debugReductionTrace = True
->    debugShiftTrace = True
+>    prettyState items = intercalate "\\n" (map prettyItem items)
+>    prettyItem (Lr0 rule dot, _) =
+>      let Production lhs rhs _ _ = prods !! rule
+>          symbols = map (\(n, rel) -> "[" ++ token_names' ! n ++ ", " ++ showIndentRel rel ++ "]") rhs
+>          body = intercalate " " (take dot symbols ++ ["."] ++ drop dot symbols)
+>      in "  " ++ token_names' ! lhs ++ " -> " ++ body
+>    debugReductionTrace = False
+>    debugShiftTrace = False
+>    debugStateTrace = True
 >    traceMessage rule nt toks =
 >      "reduce rule " ++ show rule ++ ": " ++
 >      token_names' ! nt ++ " -> " ++
@@ -386,6 +398,10 @@ The token conversion function.
 >             then str "happyShiftTrace message expr = Happy_Debug_Trace.trace message expr\n"
 >             else str "happyShiftTrace _ expr = expr\n")
 >       . str "happyIndentOf tk = (" . str indent_extract . str " tk)\n"
+>       . (if debugStateTrace
+>             then str "happyStateTrace st i tk action = Happy_Debug_Trace.trace (\"state \" Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# st) Happy_Prelude.++ \", items:\\n\" Happy_Prelude.++ (happyStateItems !! Happy_GHC_Exts.I# st) Happy_Prelude.++ \"\\nlookahead: \" Happy_Prelude.++ (if Happy_GHC_Exts.I# i == " . str (show (tokIndex eof)) . str " then \"<EOF>\" else Happy_Prelude.show tk) Happy_Prelude.++ \"\\ndecision: \" Happy_Prelude.++ Happy_Prelude.show action) ()\n"
+>             else str "happyStateTrace _ _ _ _ = Happy_Prelude.()\n")
+>       . str "happyStateItems = " . shows (map prettyState (elems state_items)) . str "\n"
 >       . str "\n" .
 >       (case lexer' of {
 >       Nothing ->
