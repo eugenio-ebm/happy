@@ -155,6 +155,7 @@ happyShift new_state ERROR_TOK tk st sts stk@(x `HappyStk` _) =
      happyDoAction i tk new_state (HappyCons st sts) stk
 
 happyShift new_state i tk st sts stk =
+     DEBUG_TRACE("shift rule " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# i) Happy_Prelude.++ ": " Happy_Prelude.++ Happy_Prelude.show tk Happy_Prelude.++ ", indentation: " Happy_Prelude.++ Happy_Prelude.show (happyIndentOf tk) Happy_Prelude.++ "\n")
      happyNewToken new_state (HappyCons st sts) (MK_TOKEN(tk) `HappyStk` stk)
 
 -- happyReduce is specialised for the common cases.

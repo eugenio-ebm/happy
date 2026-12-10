@@ -58,6 +58,7 @@ Produce the complete output file.
 >               , imported_identity = imported_identity'
 >               , monad = (use_monad,monad_context,monad_tycon,monad_then,monad_return)
 >               , token_type = token_type'
+>               , indent = indent'
 >               , error_handler = error_handler'
 >               , error_expected = error_expected'
 >               })
@@ -90,7 +91,10 @@ Produce the complete output file.
 >  where
 >    n_starts = length starts'
 >    token = brack token_type'
->    debugReductionTrace = False
+>    input_type = maybe token_type' (\(t,_,_) -> t) indent'
+>    token_extract = maybe "id" (\(_,f,_) -> f) indent'
+>    indent_extract = maybe "const 0" (\(_,_,f) -> f) indent'
+>    debugReductionTrace = True
 >    traceMessage rule nt toks =
 >      "reduce rule " ++ show rule ++ ": " ++
 >      token_names' ! nt ++ " -> " ++
@@ -374,11 +378,12 @@ The token conversion function.
 >       . interleave (";\n" ++ indentStr) (map doToken token_rep)
 >       . str "_ -> -1#;\n" . indent . str "}\n" -- token number -1# (INVALID_TOK) signals an invalid token
 >       . str "{-# NOINLINE happyTerminalToTok #-}\n"
+>       . str "happyIndentOf tk = (" . str indent_extract . str " tk)\n"
 >       . str "\n" .
 >       (case lexer' of {
 >       Nothing ->
 >         str "happyLex kend  _kmore []       = kend notHappyAtAll []\n"
->       . str "happyLex _kend kmore  (tk:tks) = kmore (happyTerminalToTok tk) tk tks\n"
+>       . str "happyLex _kend kmore  (tk:tks) = let happyIndent = (" . str indent_extract . str " tk) in happyIndent `seq` kmore (happyTerminalToTok (" . str token_extract . str " tk)) tk tks\n"
 >       . str "{-# INLINE happyLex #-}\n"
 >       . str "\n"
 >       . str "happyNewToken action sts stk = happyLex (\\tk -> " . eofAction "notHappyAtAll" . str ") ("
@@ -393,7 +398,7 @@ The token conversion function.
 >       Just (lexer'',eof') ->
 >         str "happyLex kend kmore = " . str lexer'' . str " (\\tk -> case tk of {\n" . indent
 >       . str eof' . str " -> kend tk;\n" . indent
->       . str "_ -> kmore (happyTerminalToTok tk) tk })\n"
+>       . str "_ -> let happyIndent = (" . str indent_extract . str " tk) in happyIndent `seq` kmore (happyTerminalToTok (" . str token_extract . str " tk)) tk })\n"
 >       . str "{-# INLINE happyLex #-}\n"
 >       . str "\n"
 >       . str "happyNewToken action sts stk = happyLex (\\tk -> " . eofAction "tk" . str ") ("

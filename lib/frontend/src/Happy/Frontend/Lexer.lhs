@@ -34,6 +34,7 @@ The lexer.
 > data TokenId
 >       = TokId                 -- words and symbols
 >       | TokSpecId_TokenType   -- %tokentype
+>       | TokSpecId_Indent      -- %indent
 >       | TokSpecId_Token       -- %token
 >       | TokSpecId_Name        -- %name
 >       | TokSpecId_Partial     -- %partial
@@ -121,6 +122,8 @@ followed by a special identifier.
 >       '%':rest -> cont (TokenKW TokDoublePercent) rest
 >       't':'o':'k':'e':'n':'t':'y':'p':'e':rest | end_of_id rest ->
 >               cont (TokenKW TokSpecId_TokenType) rest
+>       'i':'n':'d':'e':'n':'t':rest | end_of_id rest ->
+>               cont (TokenKW TokSpecId_Indent) rest
 >       't':'o':'k':'e':'n':rest | end_of_id rest ->
 >               cont (TokenKW TokSpecId_Token) rest
 >       'n':'a':'m':'e':rest | end_of_id rest ->

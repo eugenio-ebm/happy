@@ -11,6 +11,7 @@ Here is the abstract syntax of the language we parse.
 >       BookendedAbsSyn(..),
 >       AbsSyn(..), Directive(..),
 >       getTokenType, getTokenSpec, getParserNames, getLexer,
+>       getIndent,
 >       getImportedIdentity, getMonad, ErrorHandlerInfo(..), getError,
 >       getPrios, getPrioNames, getExpect, getErrorExpectedMode,
 >       getAttributes, getAttributetype, getAttributeGrammarExtras,
@@ -77,6 +78,7 @@ generate some error messages.
 
 > data Directive a
 >       = TokenType     String                  -- %tokentype
+>       | TokenIndent   String String String   -- %indent { type } { token } { indent }
 >       | TokenSpec     [(a, TokenSpec)]        -- %token
 >       | TokenName     String (Maybe String) Bool -- %name/%partial (True <=> %partial)
 >       | TokenLexer    String String           -- %lexer
@@ -99,6 +101,13 @@ generate some error messages.
 >               [t] -> t
 >               []  -> error "no token type given"
 >               _   -> error "multiple token types"
+
+> getIndent :: [Directive t] -> Maybe (String, String, String)
+> getIndent ds
+>       = case [ (a,b,c) | TokenIndent a b c <- ds ] of
+>               [x] -> Just x
+>               []  -> Nothing
+>               _   -> error "multiple indent directives"
 
 > getParserNames :: [Directive t] -> [Directive t]
 > getParserNames ds = [ t | t@(TokenName _ _ _) <- ds ]
