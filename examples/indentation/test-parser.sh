@@ -43,13 +43,14 @@ work_dir=$(mktemp -d "${TMPDIR:-/tmp}/happy-indentation.XXXXXX")
 trap 'rm -rf "$work_dir"' EXIT
 
 "${happy_cmd[@]}" -g -i"$work_dir/$parser_name.info" \
-    -o "$work_dir/$parser_name.hs" "$grammar"
-"$ghc_cmd" -v0 -O0 -o "$work_dir/$parser_name" "$work_dir/$parser_name.hs"
+    -o "$work_dir/Parser.hs" "$grammar"
+cp "$script_dir/Runner.hs" "$work_dir/Runner.hs"
+"$ghc_cmd" -v0 -O0 -i"$work_dir" -o "$work_dir/parser" "$work_dir/Runner.hs"
 
 cat "$work_dir/$parser_name.info"
 
 if [[ $# -eq 2 ]]; then
-    printf '%s\n' "$2" | "$work_dir/$parser_name"
+    printf '%s\n' "$2" | "$work_dir/parser"
 else
-    "$work_dir/$parser_name"
+    "$work_dir/parser"
 fi
