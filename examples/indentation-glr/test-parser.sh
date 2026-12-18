@@ -37,7 +37,6 @@ else
 fi
 ghc_cmd=${GHC:-ghc}
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/happy-indentation-glr-XXXXXX")
-trap 'rm -rf "$work_dir"' EXIT
 
 happy_args=(-g -l)
 if [[ $debug == true ]]; then
@@ -56,3 +55,5 @@ if [[ $# -eq 2 ]]; then
 else
     "$work_dir/parser"
 fi
+
+echo "GLR data: $work_dir/ParserData.hs"
