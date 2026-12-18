@@ -106,6 +106,9 @@ the driver and data strs (large template).
 >
 >   defines = concat
 >      [ [ "HAPPY_DEBUG" | debug ]
+>      , [ "HAPPY_SHIFT_TRACE" | debug ]
+>      , [ "HAPPY_REDUCTION_TRACE" | debug ]
+>      , [ "HAPPY_STATE_TRACE" | debug ]
 >      , [ "HAPPY_GHC"   | UseGhcExts _ _ <- return ghcExts_opt ]
 >      ]
 >   (_,_,ghcExts_opt) = options
