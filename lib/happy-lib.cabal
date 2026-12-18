@@ -140,7 +140,7 @@ library backend-lalr
   hs-source-dirs:      backend-lalr/src
   exposed-modules:     Happy.Backend.LALR,
                        Happy.Backend.LALR.ProduceCode
-  build-depends:       base < 5, array, grammar, tabular
+  build-depends:       base < 5, array, containers, grammar, indentation, tabular
 
 library backend-glr
   import: common-stanza

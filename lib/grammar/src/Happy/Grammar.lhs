@@ -124,6 +124,7 @@ The Grammar data type.
 > data Directives
 >       = Directives {
 >               token_type        :: String,
+>               indent            :: Maybe (String, String, String),
 >               imported_identity :: Bool,
 >               monad             :: (Bool,String,String,String,String),
 >               expect            :: Maybe Int,

@@ -20,6 +20,7 @@ The parser.
 > %token
 >       id              { TokenInfo $$ TokId }
 >       spec_tokentype  { TokenKW      TokSpecId_TokenType }
+>       spec_indent     { TokenKW      TokSpecId_Indent }
 >       spec_token      { TokenKW      TokSpecId_Token }
 >       spec_name       { TokenKW      TokSpecId_Name }
 >       spec_partial    { TokenKW      TokSpecId_Partial }
@@ -129,6 +130,7 @@ The parser.
 
 > tokInfo :: { Directive String }
 >       : spec_tokentype code           { TokenType $2 }
+>       | spec_indent code code code    { TokenIndent $2 $3 $4 }
 >       | spec_token tokenSpecs         { TokenSpec $2 }
 >       | spec_name id optStart         { TokenName $2 $3 False }
 >       | spec_partial id optStart      { TokenName $2 $3 True  }

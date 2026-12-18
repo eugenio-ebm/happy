@@ -42,6 +42,8 @@ happyTrace string expr = Happy_System_IO_Unsafe.unsafePerformIO Happy_Prelude.$ 
 #  define DEBUG_TRACE(s)    {- nothing -}
 #endif
 
+#define SHIFT_TRACE(s,e)  (let message = (s) in message `seq` (happyShiftTrace message e))
+
 infixr 9 `HappyStk`
 data HappyStk a = HappyStk a (HappyStk a)
 
@@ -65,10 +67,9 @@ happyAccept j tk st sts (HappyStk ans _) =
 -- Arrays only: do the next action
 
 happyDoAction i tk st =
-  DEBUG_TRACE("state: " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# st) Happy_Prelude.++
-              ",\ttoken: " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# i) Happy_Prelude.++
-              ",\taction: ")
-  case happyDecodeAction (happyNextAction i st) of
+  let action = happyDecodeAction (happyNextAction i st)
+  in happyStateTrace st i tk action `seq`
+  case action of
     HappyFail             -> DEBUG_TRACE("failing.\n")
                              happyFail i tk st
     HappyAccept           -> DEBUG_TRACE("accept.\n")
@@ -155,7 +156,8 @@ happyShift new_state ERROR_TOK tk st sts stk@(x `HappyStk` _) =
      happyDoAction i tk new_state (HappyCons st sts) stk
 
 happyShift new_state i tk st sts stk =
-     happyNewToken new_state (HappyCons st sts) (MK_TOKEN(tk) `HappyStk` stk)
+     SHIFT_TRACE("shift rule " Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# i) Happy_Prelude.++ ": " Happy_Prelude.++ Happy_Prelude.show tk Happy_Prelude.++ ", indentation: " Happy_Prelude.++ Happy_Prelude.show (happyIndentOf tk),
+       happyNewToken new_state (HappyCons st sts) (MK_TOKEN(tk) `HappyStk` stk))
 
 -- happyReduce is specialised for the common cases.
 

@@ -278,6 +278,7 @@ Get the token specs in terms of Names.
 >               error_handler     = getError dirs,
 >               error_expected    = getErrorExpectedMode dirs,
 >               token_type        = getTokenType dirs,
+>               indent            = getIndent dirs,
 >               expect            = getExpect dirs
 >       })
 
