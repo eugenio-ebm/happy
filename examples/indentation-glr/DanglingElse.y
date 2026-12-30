@@ -47,5 +47,18 @@ lexer input = map (:[]) (go input)
     go (' ':cs) = go cs
     go ('\t':cs) = go cs
     go ('\n':cs) = go cs
+    go input@(c:cs)
+      | isAlpha c =
+          let (word, rest) = span isAlpha input
+          in keyword word : go rest
     go (c:cs) = c : go cs
+
+    keyword "if"   = 'i'
+    keyword "then" = 't'
+    keyword "else" = 'e'
+    keyword "x"    = 'x'
+    keyword "y"    = 'y'
+    keyword (c:_)  = c
+
+    isAlpha c = ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')
 }
