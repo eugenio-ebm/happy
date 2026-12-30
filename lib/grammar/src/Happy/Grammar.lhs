@@ -140,8 +140,11 @@ The Grammar data type.
 
 > newtype Name
 >       = MkName { getName :: Int }
->       deriving ( Read, Show
+>       deriving ( Read
 >                , Eq, Ord, Enum, Ix)
+
+> instance Show Name where
+>   show (MkName n) = show n
 
 All the tokens in the grammar are mapped onto integers, for speed.
 The namespace is broken up as follows:

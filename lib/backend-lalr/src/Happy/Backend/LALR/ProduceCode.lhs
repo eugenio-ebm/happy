@@ -41,6 +41,7 @@ Produce the complete output file.
 >               -> Maybe String                 -- module trailer
 >               -> Bool                         -- use coercions
 >               -> Bool                         -- strict parser
+>               -> Bool                         -- debug parser
 >               -> String
 
 > produceParser (Grammar
@@ -66,19 +67,19 @@ Produce the complete output file.
 >               , error_expected = error_expected'
 >               })
 >               action goto state_items lang_exts module_header module_trailer
->               coerce strict
+>               coerce strict debug
 >     = ( top_opts
 >       . maybestr module_header . nl
 >       . str comment
 >               -- comment goes *after* the module header, so that we
 >               -- don't screw up any OPTIONS pragmas in the header.
->       . (if debugReductionTrace
+>       . (if debug
 >             then str "#define HAPPY_REDUCTION_TRACE\n"
 >             else id)
->       . (if debugReductionTrace || debugShiftTrace || debugStateTrace
+>       . (if debug
 >             then str "import qualified Debug.Trace as Happy_Debug_Trace\n"
 >             else id)
->       . (if debugShiftTrace
+>       . (if debug
 >             then str "#define HAPPY_SHIFT_TRACE\n"
 >             else id)
 >       . produceAbsSynDecl . nl
@@ -108,9 +109,6 @@ Produce the complete output file.
 >          symbols = map (\(n, rel) -> "[" ++ token_names' ! n ++ ", " ++ showIndentRel rel ++ "]") rhs
 >          body = intercalate " " (take dot symbols ++ ["."] ++ drop dot symbols)
 >      in "  " ++ token_names' ! lhs ++ " -> " ++ body
->    debugReductionTrace = False
->    debugShiftTrace = False
->    debugStateTrace = True
 >    traceMessage rule nt toks =
 >      "reduce rule " ++ show rule ++ ": " ++
 >      token_names' ! nt ++ " -> " ++
@@ -394,13 +392,14 @@ The token conversion function.
 >       . interleave (";\n" ++ indentStr) (map doToken token_rep)
 >       . str "_ -> -1#;\n" . indent . str "}\n" -- token number -1# (INVALID_TOK) signals an invalid token
 >       . str "{-# NOINLINE happyTerminalToTok #-}\n"
->       . (if debugShiftTrace
+>       . (if debug
 >             then str "happyShiftTrace message expr = Happy_Debug_Trace.trace message expr\n"
 >             else str "happyShiftTrace _ expr = expr\n")
 >       . str "happyIndentOf tk = (" . str indent_extract . str " tk)\n"
->       . (if debugStateTrace
+>       . (if debug
 >             then str "happyStateTrace st i tk action = Happy_Debug_Trace.trace (\"state \" Happy_Prelude.++ Happy_Prelude.show (Happy_GHC_Exts.I# st) Happy_Prelude.++ \", items:\\n\" Happy_Prelude.++ (happyStateItems !! Happy_GHC_Exts.I# st) Happy_Prelude.++ \"\\nlookahead: \" Happy_Prelude.++ (if Happy_GHC_Exts.I# i == " . str (show (tokIndex eof)) . str " then \"<EOF>\" else Happy_Prelude.show tk) Happy_Prelude.++ \"\\ndecision: \" Happy_Prelude.++ Happy_Prelude.show action) ()\n"
->             else str "happyStateTrace _ _ _ _ = Happy_Prelude.()\n")
+>             else str "happyStateTrace :: Happy_GHC_Exts.Int# -> Happy_GHC_Exts.Int# -> a -> b -> ()\n"
+>                . str "happyStateTrace st i _ _ = Happy_GHC_Exts.I# st `seq` Happy_GHC_Exts.I# i `seq` ()\n")
 >       . str "happyStateItems = " . shows (map prettyState (elems state_items)) . str "\n"
 >       . str "\n" .
 >       (case lexer' of {

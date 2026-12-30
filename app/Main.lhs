@@ -286,6 +286,7 @@ CPP is needed in all cases with unified template
 >                           tl
 >                           opt_coerce
 >                           opt_strict
+>                           opt_debug
 
 >               defines' = defines opt_debug opt_coerce
 

@@ -1,5 +1,5 @@
 {
-module Main where
+module Parser where
 }
 
 %name parse
@@ -38,6 +38,4 @@ lexer = go 0
     go _ ('\n':cs) = go 0 cs
     go col (c:cs) = (c, col) : go (col + 1) cs
 
-main :: IO ()
-main = getLine >>= print . parse . lexer
 }
