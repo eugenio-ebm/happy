@@ -25,7 +25,12 @@ E :: {Tree ForestId E}
  | ['y', =]                                         { NodeY }
 
 {
-data Tree a b = NodeS a | NodeIfThenElse a a a | NodeIfThen a a | NodeX | NodeY
+data Tree a b
+  = NodeS (Tree a E)
+  | NodeIfThenElse (Tree a E) (Tree a E) (Tree a E)
+  | NodeIfThen (Tree a E) (Tree a E)
+  | NodeX
+  | NodeY
   deriving Show
 
 data S = S
@@ -36,7 +41,7 @@ parseError []      = error "Parse error: unexpected end of input"
 parseError (c : _) = error ("Parse error: unexpected character " ++ show c)
 
 lexer :: String -> [[Char]]
-lexer input = [go input]
+lexer input = map (:[]) (go input)
   where
     go [] = []
     go (' ':cs) = go cs

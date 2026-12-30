@@ -20,7 +20,7 @@ A :: {Tree ForestId A}
  | ['b', >=]         { NodeAb }
 
 {
-data Tree a b = NodeS a a | NodeAa a | NodeAb
+data Tree a b = NodeS (Tree a A) (Tree a A) | NodeAa (Tree a A) | NodeAb
   deriving Show
 
 data S = S
@@ -31,7 +31,7 @@ parseError []      = error "Parse error: unexpected end of input"
 parseError (c : _) = error ("Parse error: unexpected character " ++ show c)
 
 lexer :: String -> [[Char]]
-lexer input = [go input]
+lexer input = map (:[]) (go input)
   where
     go [] = []
     go (' ':cs) = go cs

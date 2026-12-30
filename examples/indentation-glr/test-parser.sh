@@ -38,7 +38,7 @@ fi
 ghc_cmd=${GHC:-ghc}
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/happy-indentation-glr-XXXXXX")
 
-happy_args=(-g -l)
+happy_args=(-g -l -k)
 if [[ $debug == true ]]; then
     happy_args+=(-d)
 fi
