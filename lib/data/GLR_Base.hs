@@ -11,8 +11,29 @@ type ForestId  = (Int,Int,GSymbol)
 
 -- Actions for the GLR machine
 
-data GLRAction = Shift Int [Reduction]
-               | Reduce [Reduction]
+data IndentSet = All | Range Int Int | RangeAndGt Int Int Int
+
+-- Indentation sets (I-sets in the paper) are finitely representable as
+-- 1. The set of all natural numbers
+-- 2. An interval
+-- 3. An interval unioned with the set of nats greater than some j
+
+-- For example the I-set of a terminal at indentation i is the interval [i, i]
+
+-- The LR parser maintains the I-set of each symbol in the stack in order to
+-- derive the I-set of the parent symbol
+
+-- For example, consider the grammar
+--     S -> [a, >] [B, =]
+--     B -> [b, >]
+-- and the input string
+--     [a, 7] [b, 11]
+-- After reducing to B, the stack will be
+--     [a, Range 7 7] [B, Range 0 10]
+-- The I-set of S is therefore (Range 0 6)
+
+data GLRAction = Shift Int IndentSet [Reduction]
+               | Reduce IndentSet [Reduction]
                | Accept
                | Error
 

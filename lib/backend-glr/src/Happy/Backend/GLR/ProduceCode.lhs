@@ -323,13 +323,13 @@ It also shares identical reduction values as CAFs
 >     getTok = toGSym gsMap symInt
 >   mkAct act
 >    = case act of
->       LR'Shift newSt _ _ -> "Shift " ++ show newSt ++ " []"
->       LR'Reduce r    _ _ -> "Reduce " ++ "[" ++ mkRed r ++ "]"
+>       LR'Shift newSt _ _ -> "Shift " ++ show newSt ++ " (Range i i) []"
+>       LR'Reduce r    _ _ -> "Reduce (Range 0 0) " ++ "[" ++ mkRed r ++ "]"
 >       LR'Accept        -> "Accept"
 >       LR'Multiple rs (LR'Shift st _ _)
->                        -> "Shift " ++ show st ++ " " ++ mkReds rs
+>                        -> "Shift " ++ show st ++ " (Range i i) " ++ mkReds rs
 >       LR'Multiple rs r@(LR'Reduce{})
->                        -> "Reduce " ++ mkReds (r:rs)
+>                        -> "Reduce (Range 0 0) " ++ mkReds (r:rs)
 >       _ -> error "writeActionTbl/mkAct: Unhandled case"
 >    where
 >     mkReds rs = "[" ++ tail (concat [ "," ++ mkRed r | LR'Reduce r _ _ <- rs ]) ++ "]"

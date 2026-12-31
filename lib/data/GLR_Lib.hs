@@ -204,7 +204,7 @@ doActions stks (tok:toks)
           _  -> doActions new_stks toks
 
 reduceAll
- :: [GSymbol] -> (Int, GSymbol) -> [FStack] -> PM [(FStack, Int)]
+ :: [GSymbol] -> (Int, GSymbol) -> [FStack] -> PM [(FStack, Int, IndentSet)]
 reduceAll _ tok [] = return []
 reduceAll cyclic_names itok@(i,tok) (stk:stks)
  = do
@@ -212,8 +212,8 @@ reduceAll cyclic_names itok@(i,tok) (stk:stks)
      case action this_state (tok, i) of
        Accept      -> reduceAll [] itok stks
        Error       -> reduceAll [] itok stks
-       Shift st rs -> do { ss <- redAll rs ; return $ (stk,st) : ss }
-       Reduce rs   -> redAll rs
+       Shift st is rs -> do { ss <- redAll rs ; return $ [ (s,st,is) | (s,_,_) <- ss ] }
+       Reduce _ rs   -> redAll rs
  where
   this_state = top stk
   redAll rs
@@ -235,7 +235,7 @@ reduceAll cyclic_names itok@(i,tok) (stk:stks)
                              , m `notElem` cyclic_names ]
         reduceAll (cyclic_names ++ new_cyclic) itok $ merge stks'
 
-shiftAll :: (Int, GSymbol) -> [(FStack, Int)] -> PM [FStack]
+shiftAll :: (Int, GSymbol) -> [(FStack, Int, IndentSet)] -> PM [FStack]
 shiftAll tok [] = return []
 shiftAll (j,tok) stks
  = do
@@ -243,12 +243,16 @@ shiftAll (j,tok) stks
         let end = j + 1
         let key = end `seq` (j,end,tok)
         newNode key
-        let mss = [ (stk, st)
-                  | ss@((_,st):_) <- groupBy (\a b -> snd a == snd b) stks
-                  , stk <- merge $ map fst ss ]
-        stks' <- sequence [ do { nid <- getID ; return (push key st nid stk) }
-                          | (stk,IBOX(st)) <- mss ]
+        let mss = [ (stk, st, is)
+                  | ss@((_,st,_):_) <- groupBy (\a b -> snd3 a == snd3 b) stks
+                  , stk <- merge $ map (\(s,_,_) -> s) ss
+                  , let is = thd3 (head ss) ]
+        stks' <- sequence [ do { nid <- getID ; return (push key is st nid stk) }
+                          | (stk,IBOX(st),is) <- mss ]
         return stks'
+
+snd3 (_,x,_) = x
+thd3 (_,_,x) = x
 
 
 pack
@@ -290,10 +294,10 @@ pack e_i stks (fids,stk,m)
         else do
               nid <- getID
               case stack_matches of
-                []  -> return $ insertStack (push key st nid stk) stks
+                []  -> return $ insertStack (push key (Range 0 0) st nid stk) stks
                                 -- No prior stacks
 
-                s:_ -> return $ insertStack (push key st nid stk) (delete s stks)
+                s:_ -> return $ insertStack (push key (Range 0 0) st nid stk) (delete s stks)
                                 -- pack into an existing stack
     where
        st = goto (top stk) m
@@ -349,6 +353,7 @@ getBranches i
 data TStack a
  = TS { top      :: FAST_INT            -- state
       , ts_id    :: FAST_INT            -- ID
+      , ts_indent :: IndentSet          -- I-set of the top stack symbol
       , stoup    :: !(Maybe a)          -- temp holding place, for left rec.
       , ts_tail  :: ![(a,TStack a)]     -- [(element on arc , child)]
       }
@@ -384,13 +389,13 @@ insertStack = (:)
 ---
 
 initTS :: Int -> TStack a
-initTS IBOX(id) = TS ILIT(0) id Nothing []
+initTS IBOX(id) = TS ILIT(0) id All Nothing []
 
 ---
 
-push :: ForestId -> FAST_INT -> Int -> TStack ForestId -> TStack ForestId
-push x@(s_i,e_i,m) st IBOX(id) stk
- = TS st id stoup [(x,stk)]
+push :: ForestId -> IndentSet -> FAST_INT -> Int -> TStack ForestId -> TStack ForestId
+push x@(s_i,e_i,m) is st IBOX(id) stk
+ = TS st id is stoup [(x,stk)]
    where
         -- only fill stoup for cyclic states that don't consume input
        stoup | s_i == e_i && UEQ(st, goto st m) = Just x
@@ -424,11 +429,12 @@ endpoint stk
 
 merge :: (Eq a, Show a) => [TStack a] -> [TStack a]
 merge stks
- = [ TS st id ss (nub ch)
+ = [ TS st id is ss (nub ch)
    | IBOX(st) <- nub (map (\s -> IBOX(top s)) stks)
-   , let ch  = concat  [ x | TS st2 _ _ x <- stks, UEQ(st,st2) ]
-         ss  = mkss    [ s | TS st2 _ s _ <- stks, UEQ(st,st2) ]
-         (BANG(IBOX(id))) = head [ IBOX(i) | TS st2 i _ _ <- stks, UEQ(st,st2) ]
+   , let ch  = concat  [ x | TS st2 _ _ _ x <- stks, UEQ(st,st2) ]
+         ss  = mkss    [ s | TS st2 _ _ s _ <- stks, UEQ(st,st2) ]
+         is  = head [ j | TS st2 _ j _ _ <- stks, UEQ(st,st2) ]
+         (BANG(IBOX(id))) = head [ IBOX(i) | TS st2 i _ _ _ <- stks, UEQ(st,st2) ]
           -- reuse of id is ok, since merge discards old stacks
    ]
    where
