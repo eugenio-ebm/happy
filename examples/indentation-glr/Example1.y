@@ -32,10 +32,10 @@ parseError []      = error "Parse error: unexpected end of input"
 parseError (c : _) = error ("Parse error: unexpected character " ++ show c)
 
 lexer :: String -> [[(Char, Int)]]
-lexer = map (\(c, i) -> [(c, i)]) . lexWithIndent 0
+lexer = map (\(c, i) -> [(c, i)]) . lexWithIndent 1
   where
     lexWithIndent _ [] = []
-    lexWithIndent i ('\n':cs) = lexWithIndent 0 cs
+    lexWithIndent i ('\n':cs) = lexWithIndent 1 cs
     lexWithIndent i (' ':cs) = lexWithIndent (i + 1) cs
     lexWithIndent i ('\t':cs) = lexWithIndent (i + 8) cs
     lexWithIndent i (c:cs) = (c, i) : lexWithIndent i cs
