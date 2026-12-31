@@ -303,7 +303,7 @@ It also shares identical reduction values as CAFs
 >  where
 >   name      = "action"
 >   mkLines   = concatMap (mkState) (assocs acTbl)
->   errorLine = name ++ " _ _ = Error"
+>   errorLine = name ++ " _ (_, i) = Error"
 >   mkState (i,arr)
 >    = filter (/="") $ map (mkLine i) (assocs arr)
 >
@@ -319,7 +319,7 @@ It also shares identical reduction values as CAFs
 >       _           -> unwords [ startLine , mkAct action ]
 >    where
 >     startLine
->      = unwords [ name , show_st exts state, "(" , getTok , ") =" ]
+>      = unwords [ name , show_st exts state, "(" , getTok , ", i) =" ]
 >     getTok = toGSym gsMap symInt
 >   mkAct act
 >    = case act of

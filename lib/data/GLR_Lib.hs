@@ -209,7 +209,7 @@ reduceAll _ tok [] = return []
 reduceAll cyclic_names itok@(i,tok) (stk:stks)
  = do
      STATE_TRACE("state " ++ show (IBOX(this_state)) ++ ", token " ++ show tok ++ "\n")
-     case action this_state tok of
+     case action this_state (tok, i) of
        Accept      -> reduceAll [] itok stks
        Error       -> reduceAll [] itok stks
        Shift st rs -> do { ss <- redAll rs ; return $ (stk,st) : ss }
