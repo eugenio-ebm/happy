@@ -222,7 +222,8 @@ Extract the string that comes before the module declaration...
 >              , unlines pre
 >              , imps
 >              , "import " ++ data_mod
->              , start ++ " = glr_parse "
+>              , start ++ " toks = glr_parse (map (map (\\tk -> ("
+>                ++ token_extract ++ " tk, " ++ indent_extract ++ " tk))) toks)"
 >              , "use_filtering = " ++ show use_filtering
 >              , "top_symbol = " ++ prefix ++ start_prod
 >              , unlines post
@@ -230,6 +231,8 @@ Extract the string that comes before the module declaration...
 >   start_prod = token_names g ! (let (_,_,i,_) = head $ starts g in i)
 >   use_filtering = case options of (_, UseFiltering,_) -> True
 >                                   _                   -> False
+>   token_extract = maybe "id" (\(_,f,_) -> f) (indent pragmas)
+>   indent_extract = maybe "const 0" (\(_,_,f) -> f) (indent pragmas)
 
 > comment :: String -> String
 > comment which

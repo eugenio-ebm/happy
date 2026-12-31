@@ -4,6 +4,7 @@ module Parser where
 
 %name parse
 %tokentype { Char }
+%indent { (Char, Int) } { fst } { snd }
 %error { parseError }
 
 %token
@@ -26,16 +27,16 @@ data Tree a b = NodeS (Tree a A) (Tree a A) | NodeAa (Tree a A) | NodeAb
 data S = S
 data A = A
 
-parseError :: [Char] -> a
+parseError :: [(Char, Int)] -> a
 parseError []      = error "Parse error: unexpected end of input"
 parseError (c : _) = error ("Parse error: unexpected character " ++ show c)
 
-lexer :: String -> [[Char]]
-lexer input = map (:[]) (go input)
+lexer :: String -> [[(Char, Int)]]
+lexer = map (\(c, i) -> [(c, i)]) . lexWithIndent 0
   where
-    go [] = []
-    go (' ':cs) = go cs
-    go ('\t':cs) = go cs
-    go ('\n':cs) = go cs
-    go (c:cs) = c : go cs
+    lexWithIndent _ [] = []
+    lexWithIndent i ('\n':cs) = lexWithIndent 0 cs
+    lexWithIndent i (' ':cs) = lexWithIndent (i + 1) cs
+    lexWithIndent i ('\t':cs) = lexWithIndent (i + 8) cs
+    lexWithIndent i (c:cs) = (c, i) : lexWithIndent i cs
 }

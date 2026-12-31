@@ -1,3 +1,5 @@
 packages:
   lib/happy-lib.cabal
   happy.cabal
+
+build-log: dist-newstyle/build.log

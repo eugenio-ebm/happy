@@ -135,7 +135,7 @@ type Forest       = Map.Map ForestId [Branch]
 
 type NodeMap = [(ForestId, [Branch])]
 type RootNode = ForestId
-type Tokens = [[(Int, GSymbol)]]        -- list of ambiguous lexemes
+type Tokens = [[(Int, Int, GSymbol)]]   -- position, indentation, symbol
 
 data GLRResult
  = ParseOK     RootNode Forest    -- forest with root
@@ -161,7 +161,7 @@ forestResult length f
 
 ----------------------------------------------------------------------------
 
-glr_parse :: [[UserDefTok]] -> GLRResult
+glr_parse :: [[(UserDefTok, Int)]] -> GLRResult
 glr_parse toks
  = case runST Map.empty [0..] (tp toks) of
     (f,Left ts)   -> ParseError ts f
@@ -170,9 +170,8 @@ glr_parse toks
                                                 -- Either good parse or EOF
    where
         tp tss = doActions [initTS 0]
-               $ zipWith (\i ts -> [(i, t) | t <- ts]) [0..]
-              $ [ [ HappyTok {-j-} t | (j,t) <- zip [0..] ts ] | ts <- tss ]
-                ++ [[HappyEOF]]
+              $ [ [ (j, i, HappyTok t) | (t, i) <- ts ] | (j, ts) <- zip [0..] tss ]
+                ++ [[(length tss, 0, HappyEOF)]]
 
 ---
 
@@ -204,15 +203,16 @@ doActions stks (tok:toks)
           _  -> doActions new_stks toks
 
 reduceAll
- :: [GSymbol] -> (Int, GSymbol) -> [FStack] -> PM [(FStack, Int, IndentSet)]
+ :: [GSymbol] -> (Int, Int, GSymbol) -> [FStack] -> PM [(FStack, Int, IndentSet)]
 reduceAll _ tok [] = return []
-reduceAll cyclic_names itok@(i,tok) (stk:stks)
+reduceAll cyclic_names itok@(j,i,tok) (stk:stks)
  = do
-     STATE_TRACE("state " ++ show (IBOX(this_state)) ++ ", token " ++ show tok ++ "\n")
+     STATE_TRACE("state " ++ show (IBOX(this_state)) ++ ", token " ++ show tok
+                 ++ ", indentation: " ++ show i ++ "\n")
      case action this_state (tok, i) of
        Accept      -> reduceAll [] itok stks
        Error       -> reduceAll [] itok stks
-       Shift st is rs -> do { ss <- redAll rs ; return $ [ (s,st,is) | (s,_,_) <- ss ] }
+       Shift st is rs -> do { ss <- redAll rs ; return $ (stk,st,is) : ss }
        Reduce _ rs   -> redAll rs
  where
   this_state = top stk
@@ -229,17 +229,18 @@ reduceAll cyclic_names itok@(i,tok) (stk:stks)
                         ++ " on " ++ show itok ++ "\n")
         DEBUG_TRACE(unlines $ ("Packing reds = " ++ show (length reds))
                             : map show reds)
-        stks' <- foldM (pack i) stks reds
+        stks' <- foldM (pack j) stks reds
         let new_cyclic = [ m | (m,0,_) <- rs
                              , UEQ(this_state, goto this_state m)
                              , m `notElem` cyclic_names ]
         reduceAll (cyclic_names ++ new_cyclic) itok $ merge stks'
 
-shiftAll :: (Int, GSymbol) -> [(FStack, Int, IndentSet)] -> PM [FStack]
+shiftAll :: (Int, Int, GSymbol) -> [(FStack, Int, IndentSet)] -> PM [FStack]
 shiftAll tok [] = return []
-shiftAll (j,tok) stks
+shiftAll (j,i,tok) stks
  = do
-        SHIFT_TRACE("shift token " ++ show tok ++ " at " ++ show j ++ "\n")
+        SHIFT_TRACE("shift token " ++ show tok ++ " at " ++ show j
+                    ++ ", indentation: " ++ show i ++ "\n")
         let end = j + 1
         let key = end `seq` (j,end,tok)
         newNode key
